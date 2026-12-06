@@ -33,6 +33,10 @@ func NewStudio(room *workroom.Room, library *catalog.Store) http.Handler {
 	mux.HandleFunc("POST /v1/compile", jsonAction(http.StatusOK, weave.Compile))
 	mux.HandleFunc("POST /v1/inspect", jsonAction(http.StatusOK, inspect))
 	mux.HandleFunc("POST /v1/resize", jsonAction(http.StatusOK, resize))
+	// Ring/circle/loop are aliases for the same closed-band cycle service.
+	mux.HandleFunc("POST /v1/ring", ringHandler)
+	mux.HandleFunc("POST /v1/circle", ringHandler)
+	mux.HandleFunc("POST /v1/loop", ringHandler)
 	mux.HandleFunc("POST /v1/orders", jsonAction(http.StatusCreated, room.Open))
 	mux.HandleFunc("GET /v1/orders/{id}", func(w http.ResponseWriter, r *http.Request) {
 		result, err := room.Read(r.PathValue("id"))

@@ -1,6 +1,6 @@
 # RibbonRelay
 
-手工织带工坊的离散织稿服务。用色经、色纬和组织格写稿，编译成可连续操作的挑经动作。每道纬包含抬下动作、梭行方向和纬色。独立校样会按实际动作重建织纹，指出结构或颜色偏差，并标出过长的纵向浮线。改幅保留指定固定点，可直接编织新窗口。
+手工织带工坊的离散织稿服务。用色经、色纬和组织格写稿，编译成可连续操作的挑经动作。每道纬包含抬下动作、梭行方向和纬色。独立校样会按实际动作重建织纹，指出结构或颜色偏差，并标出过长的纵向浮线。改幅保留指定固定点，可直接编织新窗口。圈织接环把有限织稿接成闭合圈，求组织、纬色和梭位共同回到原相位的最短循环，第二圈承接上一圈的升降状态，校样合并跨接缝浮线并单独列出整圈不换面的经线。
 
 ## 启动
 
@@ -29,7 +29,10 @@ curl -fsS -H 'Content-Type: application/json' -d '{"cursor":0,"count":2}' "$base
 curl -fsS -H 'Content-Type: application/json' -d '{"cursor":2,"count":2}' "$base/orders/band-1/advance"
 curl -fsS "$base/orders/band-1/transcript?offset=0&limit=4"
 curl -fsS -H 'Content-Type: application/json' --data-binary @examples/resize.json "$base/resize"
+curl -fsS -H 'Content-Type: application/json' --data-binary @examples/ring.json "$base/ring" | python3 -m json.tool
 ```
+
+`examples/ring.json` 对样例花稿求两圈连续计划：最短循环为 6 道（组织行周期 3、纬色周期 2、梭位换向周期 2 的最小公倍数）。第一圈末梭在右侧、抬起 −1、2、3 号经；第二圈第一道（绝对纬号 6）据此抬 0、1 并降 −1、2、3，而不是按初始全下位重新起抬。返回的 `job` 窗口覆盖全部 12 道，可直接作为 `/v1/orders` 的输入开工作单。
 
 样例经线从绝对经号 −1 到 3。第一道纬从右到左，抬起 0 和 1 号经，正面依次看到 sand、indigo、linen、sand、sand。第二道沿用抬起的经线，从相反方向投梭。织到两道时可以看到从第 0 纬开始尚未闭合的浮线。下一批第 2 纬换组织，这些跨批浮线随换面而闭合。右侧固定改为三根经时，新窗口保留经号 1 到 3，左侧裁去 −1 和 0 号经，第一道正面变为 linen、sand、sand。
 
@@ -40,6 +43,7 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @examples/resize.jso
 | GET /healthz | 无 | 进程状态 |
 | POST /v1/compile | Job | 可独立重放的 Plan |
 | POST /v1/inspect | target 为 Job，observed 为 Plan | 实际色面、格点差异和浮线 |
+| POST /v1/ring | `{job, laps?}`（也接受裸 Job；`/v1/circle`、`/v1/loop` 为别名） | 最短闭合循环、连续多圈 Plan、跨接缝合并浮线与不换面经线 |
 | POST /v1/resize | job 为 Job，width 为目标经数，anchor 为 left、center 或 right | 幅面变化、改幅计划与校样 |
 | POST /v1/orders | Job | 新工作单和初始位置 |
 | GET /v1/orders/{id} | 无 | 当前工作边界及未闭合浮线 |
@@ -55,3 +59,17 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @examples/resize.jso
 - 计划头记录第一道纬前的梭位、经色和窗口，所有经初始处于下位。每步的 `raise` 和 `lower` 为递增的绝对经号。梭子每道从其所在一端到另一端，投梭和打纬构成一道完整操作。
 - 校样要求实织计划覆盖相同窗口，并按实际记录用料和起梭。任何格的上下关系或正面颜色不合都会返回该格的目标及实况。一根经在连续多道处于同一面便构成纵向浮线，超过 `float_limit` 才报告。试织批次只结算已闭合浮线，进行中的过长浮线放在工作单状态。全稿结束时结算其余浮线。浮线提示用于复核，可以继续试织。
 - 改幅以含端点的绝对经号返回重叠、裁去和新增范围。偶数宽度取中间偏左的经作中心固定点。横幅的共同周期采用各经完整 U/D 组织列和经色的重复周期，`visible` 是当前可见列签名序列在有限窗口中的最小重复间距，可包含末尾残段。完整循环数及余经数按共同周期计算。
+
+## 圈织接环约定
+
+花带围成一圈重复织时，一圈的纬数必须让三个相位钟同时回到起圈相位：
+
+- 组织钟：`chart.rows` 行序列的最短重复周期（逐行 U/D 串相同才算同相位，恰好同形的相邻行不缩短相位周期）。
+- 纬色钟：`chart.weft` 色名序列的最短重复周期。
+- 梭位钟：每道纬梭子从一侧换至另一侧，周期固定为 2 道；圈长必须为偶数，接缝处梭子才回到起梭侧。
+
+最短循环 `cycle.length = lcm(组织周期, 纬色周期, 2)`，由织稿自身周期决定，不为回到起点追加任何无图表依据的纬。样例 `examples/band.json` 的三个周期为 3、2、2，最短循环是 6 道；现有 4 道有限稿只是该循环的前 4 道（第 4 道后的组织相位落在第 2 个组织行，`4 mod 3 = 1`，虽与首行同形但相位未归位）。
+
+`POST /v1/ring` 的 `laps`（默认 2，最小 1）决定连续编排的圈数；`plan` 是覆盖 `length*laps` 道的单一连续 Plan，编译时抬经状态与梭位跨圈保持，因此第二圈的 `raise/lower` 是相对上一圈末升降状态的增量，而不是从全下位重算。响应同时给出 `end_position`（一圈末的 `next_pick`、梭侧和抬起经号）与可直接开单的 `job`。
+
+环校样在一个闭合圆上按每根经的面序列（U=正面、D=背面）划分极大同面游程：跨过末道与首道接缝的游程合并为**一条** `floats` 记录，坐标按展开到下一圈的绝对纬号给出（`last_pick` 可越过本圈末道），并带 `"seam": true`，同时收录进 `seam_floats`；是否超限按合并后的游程长度对照 `float_limit`。整圈所有道次都不换面的经（循环变化数为 0）不混入浮线列表，而是单独列入 `constant_ends`，给出经号、恒在面（`front`/`back`）、经色与圈长；这类经在重复圈中构成绕整圈的连续浮线，提示织工核对穿综或组织设计。样例 6 道环的接缝位于 `DDUU` 与 `UUDD` 之间，五根经在接缝处全部换面，故样例本身没有跨接缝浮线或恒面经；该合并与单列行为由 `internal/ring` 测试用专门构造的织稿覆盖。

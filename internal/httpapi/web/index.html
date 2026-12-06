@@ -13,6 +13,7 @@
       <p class="brand">RibbonRelay</p>
       <nav aria-label="工作台工具">
         <button data-panel="studio" aria-pressed="true">织稿与工作单</button>
+        <button data-panel="ring" aria-pressed="false">圈织接环</button>
         <button data-panel="library" aria-pressed="false">花稿册</button>
         <button data-panel="resize" aria-pressed="false">改幅对照</button>
         <button data-panel="materials" aria-pressed="false">备纱试算</button>
@@ -63,6 +64,34 @@
             <div id="order-view"></div>
             <div id="row-view"></div>
           </details>
+        </section>
+      </div>
+    </section>
+    <section id="ring" class="pane" hidden>
+      <div class="head">
+        <div>
+          <h1>圈织接环</h1>
+          <p>把有限织稿接成一圈：求组织、纬色与梭位共同回到原相位的最短循环，第二圈承接上一圈的升降状态。</p>
+        </div>
+      </div>
+      <p id="ring-status" class="status" role="status"></p>
+      <div class="board">
+        <form class="card" id="ring-form">
+          <h2>接环试算</h2>
+          <p>读取织稿台当前的花稿与经纬窗口。最短循环由组织行周期、纬色周期和梭位交替（每道换向）取最小公倍数得到，不额外打纬。</p>
+          <div class="fields">
+            <label>连续编排圈数<input name="laps" type="number" value="2" min="1" max="8" step="1" required></label>
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit">求最短循环并校样</button>
+            <button type="button" id="ring-download" disabled>下载圈织报告 JSON</button>
+          </div>
+        </form>
+        <section class="card">
+          <h2>循环校样</h2>
+          <div id="ring-result">
+            <p>在织稿台载入或编辑花稿后，在这里计算圈织循环。</p>
+          </div>
         </section>
       </div>
     </section>

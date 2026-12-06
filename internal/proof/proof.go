@@ -21,6 +21,10 @@ type Float struct {
 	LastPick  int    `json:"last_pick"`
 	Face      string `json:"face"`
 	Open      bool   `json:"open"`
+	// Seam marks a merged run that crosses the closed circle's join; its
+	// coordinates are unwrapped into the next circle (LastPick may pass the
+	// analyzed circle's final pick).
+	Seam bool `json:"seam,omitempty"`
 }
 
 type Difference struct {

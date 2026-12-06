@@ -3,6 +3,7 @@ import { libraryDesk } from "./library.mjs";
 import { materialDesk } from "./materials.mjs";
 import { finishDesk } from "./finish.mjs";
 import { resizeDesk } from "./resize.mjs";
+import { ringDesk } from "./ring.mjs";
 import { swatchSheet } from "./print-swatch.mjs";
 import { listFloats, listSteps, miniature } from "./swatch.mjs";
 import { byId, button, commandStatus, download, make, metric, metrics, numbers, request, saveJSON, sideText, status } from "./widgets.mjs";
@@ -180,6 +181,7 @@ const resizeDeskOpen = resizeDesk(readDraft, modelChanged, job => {
 });
 materialDesk(readDraft, modelChanged);
 finishDesk(readDraft, modelChanged);
+ringDesk();
 for (const trigger of document.querySelectorAll("[data-panel]")) {
   trigger.addEventListener("click", () => openPane(trigger.dataset.panel));
 }
